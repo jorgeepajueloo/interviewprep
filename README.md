@@ -5,7 +5,7 @@ Web para preparar entrevistas de banca de inversión y private equity en Europa.
 Tiene cuatro partes:
 
 - **Video interview**: respondes a cámara, como en una entrevista grabada, y Claude te dice qué funcionó, qué estaba mal y qué faltó. Hay 80 preguntas habladas: personales, técnicas, de mercados y de market sizing.
-- **Practice**: 817 preguntas explicadas, por materia y nivel, por banco y siguiendo entrevistas reales en su orden. Las numéricas se responden escribiendo la cifra, sin opciones.
+- **Practice**: 817 preguntas explicadas, por materia y nivel, por banco y siguiendo entrevistas reales en su orden. Las numéricas se responden escribiendo la cifra, sin opciones. Si la explicación no te basta, al lado tienes un chat con Claude sobre esa pregunta.
 - **Numbers**: cálculo mental y problemas con números nuevos cada vez, contra el reloj.
 - **Tower game**: un juego de tablero propio, de uno a cuatro jugadores. El número del dado decide el departamento de la pregunta. Se juega solo, por equipos en una pantalla o en línea, cada uno en su casa.
 
@@ -19,15 +19,19 @@ No necesita instalación ni compilación. Sirve la carpeta con cualquier servido
 python3 -m http.server 8000
 ```
 
-## El feedback de la IA
+## La IA: feedback y chat
+
+Claude hace dos cosas: corrige las respuestas de la entrevista y contesta tus dudas en un chat junto a cada explicación. El chat se abre solo cuando fallas, si cabe en la pantalla, y si no con el botón «Ask Claude». Está en la práctica, en el juego, en los números, en los resultados y en la entrevista.
 
 La web no tiene servidor propio, así que hay tres caminos:
 
-1. **Tu clave de la API de Anthropic.** La pegas en la propia web, se guarda solo en tu navegador y solo se envía a `api.anthropic.com`. Cada respuesta corregida cuesta unos céntimos.
-2. **Copiar y pegar.** El botón «Copy the text for Claude» copia la pregunta, tu respuesta y la guía de corrección, para pegarlo en una conversación con Claude.
+1. **Con tu clave de la API de Anthropic.** El feedback y el chat contestan dentro de la página. La clave se pega en la propia web, se guarda solo en tu navegador y solo se envía a `api.anthropic.com`. Calcula alrededor de un céntimo por respuesta en el chat y unos pocos por cada feedback.
+2. **Sin clave.** Cada duda abre claude.ai en otra pestaña, con la pregunta, las opciones, tu respuesta y la explicación ya escritas. No se envía nada hasta que pulsas el botón allí. Para el feedback, «Copy the text for Claude» copia el texto que tienes que pegar.
 3. **Sin IA.** La web mide tu tiempo, tu ritmo y tus muletillas, y te enseña la guía de corrección para que te puntúes.
 
-El vídeo no sale de tu navegador. A Claude solo se le envía el texto de tu respuesta, unas medidas de tiempo y ritmo y, solo si lo marcas, tres fotogramas.
+El vídeo no sale de tu navegador. A Claude solo se le envía el texto de tu respuesta, unas medidas de tiempo y ritmo y, solo si lo marcas, tres fotogramas. El enlace a claude.ai de una entrevista lleva la pregunta, pero no lo que has contestado.
+
+Las conversaciones del chat duran mientras la página está abierta y no se guardan.
 
 ## El juego en línea
 
@@ -45,7 +49,9 @@ La web no tiene servidor propio, así que los navegadores de los jugadores se ha
 - `juego.js`: el juego de la torre, sus reglas y las salas en línea.
 - `red.js`: los mensajes cifrados entre jugadores.
 - `portada.js`, `arte.js`: la portada y los dibujos.
-- `sala.js`, `ia.js`: la entrevista en vídeo y la petición de feedback.
+- `sala.js`: la entrevista en vídeo.
+- `ia.js`: lo que se le pide a Claude, para el feedback y para el chat.
+- `chat.js`: el chat que acompaña a cada pregunta.
 - `numeros.js`, `calculo.js`: respuestas escritas y generadores de cuentas.
 - `preguntas.json`: las preguntas de práctica, una por línea.
 - `orales.json`: las preguntas habladas, una por línea.

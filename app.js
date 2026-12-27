@@ -56,7 +56,7 @@ const rise=a=>a.sort((x,y)=>x.nivel-y.nivel);
 
 /* ---------- pages ---------- */
 const PAGES={inicio:'',sala:'interview',practica:'practice',numeros:'numbers',partida:'game',end:'practice'},NAMES={sala:'Video interview',practica:'Practice',numeros:'Numbers',partida:'Tower game',end:'Results'};
-function show(v,quiet){const old=view;view=v;$('msg').hidden=true;for(const i in PAGES)$(i).hidden=i!==v;if(old==='sala'&&v!=='sala')talk.leave();if(old==='numeros'&&v!=='numeros')sum.stop();if(old==='inicio'&&v!=='inicio')home.stop();
+function show(v,quiet){const old=view;view=v;$('msg').hidden=true;for(const i in PAGES)$(i).hidden=i!==v;if(old!==v)chat.stop();if(old==='sala'&&v!=='sala')talk.leave();if(old==='numeros'&&v!=='numeros')sum.stop();if(old==='inicio'&&v!=='inicio')home.stop();
  document.body.dataset.v=v;if(v!=='partida')document.body.classList.remove('on');document.querySelectorAll('nav [data-go]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===(v==='end'?'practica':v)));document.title=(NAMES[v]?NAMES[v]+', ':'')+'interviewprep'+(NAMES[v]?'':': practise for banking and private equity interviews');
  if(old!==v&&!quiet){try{const h=v==='partida'?game.hash():PAGES[v];if(location.hash.slice(1)!==h)history.pushState(null,'',h?'#'+h:location.pathname+location.search)}catch{}scrollTo({top:0,behavior:'instant'})}}
 function go(v,quiet){if(game.busy())return;R=null;if($('card').open)$('card').close();clearInterval(tick);v==='sala'?talk.open(quiet):v==='practica'?practica(quiet):v==='numeros'?sum.open(quiet):v==='partida'?game.open(quiet):front(quiet)}
@@ -72,6 +72,17 @@ function party(from,n){if(calm)return;const r=from.getBoundingClientRect(),b=doc
  (from.closest('dialog')||document.body).append(b);setTimeout(()=>b.remove(),1300)}
 
 /* ---------- question card ---------- */
+// All that there is about a question that has been answered. Claude reads it, on this page or in claude.ai
+function brief(i){const q=byId[R.ids[i]],l=R.log[i],p=R.perm[i],four=!q.num||R.four?.[i];
+ return[`Question (${cat(q.categoria)[1]}, ${LV[q.nivel].toLowerCase()}): ${q.pregunta}`,four?`Options: ${p.map((o,j)=>`${'ABCD'[j]}) ${q.opciones[o]}`).join('; ')}`:'',`Right answer: ${q.opciones[q.correcta]}`,
+  `${R.watch?'The answer of another player':'My answer'}: ${l.o===-1?'none, out of time':`${l.txt||(four?'ABCD'[p.indexOf(l.o)]+') ':'')+q.opciones[l.o]} (${l.ok?'right':'wrong'})`}`,`Explanation: ${q.explicacion}`,
+  q.plazos?`In the short run: ${q.plazos[0]}\nIn the long run: ${q.plazos[1]}`:'',q.dato?`The figures are from ${asOf(q)}. Source: ${q.dato.medio}.`:''].filter(Boolean).join('\n')}
+const doubt=(i,x)=>{const l=R.log[i];return['q:'+R.ids[i],{notes:brief(i),kind:l.ok?'ok':l.o===-1?'late':'no',open:null,shut:null,...x}]};
+// The chat is the room next door. After a mistake it opens by itself, if both rooms fit on the screen and nobody has closed it before
+let shut=false;const wide=matchMedia('(min-width:1081px)');
+function door(){const d=$('doubt'),l=R?.pick!==null&&R?.log[R.i],on=!!l&&(R.chat??(!l.ok&&!R.watch&&!shut&&wide.matches)),k=on?R.ids[R.i]+(l.txt||l.o):'';$('card').classList.toggle('both',on);if(d.dataset.k===k)return;d.dataset.k=k;d.innerHTML=on?chat.html(...room())+`<div class="n2"><button id="next2">${$('next').textContent}</button></div>`:''}
+const room=()=>doubt(R.i,{open(){R.chat=true;door();chat.look($('doubt').firstChild)},shut(){R.chat=false;shut=true;door();$('next').focus({preventScroll:true})}});
+const held=()=>!!R&&R.pick!==null&&$('card').open&&(!R.watch||chat.busy('q:'+R.ids[R.i])); // an explanation that someone is reading, or a chat about it
 const bars=l=>`<span class="bars" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=l?'on':''}"></i>`).join('')}</span>`; // the level, in four bars
 const toy=(c,won,h)=>ART.toy(c[0],c[2],c[3],won,h);
 const seat=q=>[...q.id].reduce((a,c)=>a*7+c.charCodeAt(0)&1023,3)%8; // each question always has the same interviewer
@@ -81,10 +92,11 @@ function question(){const q=byId[R.ids[R.i]],done=R.pick!==null,d=$('card'),c=ca
  $('pass').innerHTML=(q.banco||[]).map(([t,r])=>plate(t,r)).join('');
  $('quit').hidden=!!R.game&&!R.watch;$('quit').textContent=R.watch?'Hide':'Leave';$('q').textContent=q.pregunta;$('q').className=q.pregunta.length>170?'long':'';if(!d.open)d.showModal();draw(q);
  if(done){clockTo(0,1);return}
- d.scrollTop=0;const t=secs(q),end=Date.now()+(R.left??t*1000),f=()=>{R.left=Math.max(0,end-Date.now());clockTo(R.left/1000,t);if(!R.left&&!R.watch)answer(-1)};f();if(R.pick===null){tick=setInterval(f,200);($('typ')||$('q')).focus({preventScroll:true})}}
+ d.scrollTop=d.firstElementChild.scrollTop=0;const t=secs(q),end=Date.now()+(R.left??t*1000),f=()=>{R.left=Math.max(0,end-Date.now());clockTo(R.left/1000,t);if(!R.left&&!R.watch)answer(-1)};f();if(R.pick===null){tick=setInterval(f,200);($('typ')||$('q')).focus({preventScroll:true})}}
 const clockTo=(s,t)=>{const k=$('clock');k.hidden=R.pick!==null;k.classList.toggle('low',s<=5);k.querySelector('b').textContent=Math.ceil(s);k.querySelector('.rf').style.strokeDashoffset=100-100*s/t};
 const more=q=>(q.plazos?`<dl class="run"><div><dt>Short run</dt><dd>${esc(q.plazos[0])}</dd></div><div><dt>Long run</dt><dd>${esc(q.plazos[1])}</dd></div></dl>`:'');
-const from=q=>[q.dato?`Figures as of ${new Date(q.dato.fecha+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}. Source: ${/^https:/.test(q.dato.url)?`<a href="${esc(q.dato.url)}" target="_blank" rel="noopener">${esc(q.dato.medio)}</a>`:esc(q.dato.medio)}.`:'',q.banco?`Candidates say that this topic came up at ${q.banco.map(b=>BANKS[b[0]][0]).join(', ').replace(/, ([^,]*)$/,' and $1')}.`:q.fuente==='notas'?'This topic came up in a real interview.':''].filter(Boolean).join(' ');
+const asOf=q=>new Date(q.dato.fecha+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const from=q=>[q.dato?`Figures as of ${asOf(q)}. Source: ${/^https:/.test(q.dato.url)?`<a href="${esc(q.dato.url)}" target="_blank" rel="noopener">${esc(q.dato.medio)}</a>`:esc(q.dato.medio)}.`:'',q.banco?`Candidates say that this topic came up at ${q.banco.map(b=>BANKS[b[0]][0]).join(', ').replace(/, ([^,]*)$/,' and $1')}.`:q.fuente==='notas'?'This topic came up in a real interview.':''].filter(Boolean).join(' ');
 const field=(n,id)=>`<label for="${id}">${n.pre?`<span>${n.pre}</span>`:''}<input id="${id}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Your answer, a number" placeholder="0">${n.u?`<span>${esc(n.u.trim())}</span>`:''}</label>`;
 function draw(q){const done=R.pick!==null,perm=R.perm[R.i],cut=!done&&R.cut||[],l=R.log[R.i],typ=!four(q),stop=done||R.watch;
  $('who').innerHTML=tile(seat(q),!done?'':l.ok?'ok':'no');
@@ -95,9 +107,9 @@ function draw(q){const done=R.pick!==null,perm=R.perm[R.i],cut=!done&&R.cut||[],
    :R.watch?`<p class="soft waits">${esc(R.name)} has to type a number.</p>`:`<form class="type" id="form">${field(q.num,'typ')}<button class="main">Enter</button><small>Type a number. There are no options here.</small></form>`)
   :perm.map((o,j)=>{const y=done&&o===q.correcta,n=done&&o===R.pick&&!y;return`<button data-o="${o}" class="${y?'y':n?'n':cut.includes(o)?'cut':''}" ${stop||cut.includes(o)?'disabled':''}><b aria-hidden="true">${y?'✓':n?'✕':'ABCD'[j]}</b><span>${esc(q.opciones[o])}</span></button>`}).join('');
  $('help').innerHTML=done?'':R.game?R.help(typ).map(([k,a,b,on])=>`<button data-k="${k}" ${on?'':'disabled'}><b>${a}</b>${b?`<small>${b}</small>`:''}</button>`).join(''):typ?'<button data-k="4"><b>Show me four options</b><small>it will not count as a right answer</small></button>':'';
- if(!done){$('why').innerHTML='';return}
+ if(!done){$('why').innerHTML='';door();return}
  const h=R.watch?`${R.name} ${l.ok?'is right':R.pick===-1?'ran out of time':'is wrong'}. `:l.ok?(R.game||l.aid?'Right. ':`Right, +${l.p} points. `):R.pick===-1?'Out of time. ':'Not quite. ';
- $('why').innerHTML=`<div class="say">${l.won===1?toy(cat(q.categoria),true,84):''}<p><strong>${esc(h+(l.m||''))}</strong>${esc(q.explicacion)}</p></div>${more(q)}<div class="foot"><p>${from(q)}</p><button class="main" id="next">${R.game?R.nextIs||'Back to the tower':R.i+1<R.ids.length?'Next':'See the result'}</button></div>`}
+ $('why').innerHTML=`<div class="say">${l.won===1?toy(cat(q.categoria),true,84):''}<p><strong>${esc(h+(l.m||''))}</strong>${esc(q.explicacion)}</p></div>${more(q)}<div class="foot"><p>${from(q)}</p><div class="go">${chat.button(...room())}<button class="main" id="next">${R.game?R.nextIs||'Back to the tower':R.i+1<R.ids.length?'Next':'See the result'}</button></div></div>`;door()}
 const same=(t,q)=>NUM.read(t,q.num.u).some(v=>Math.abs(v-q.num.v)<1e-9);
 function help(){R.four??=[];R.four[R.i]=1;draw(byId[R.ids[R.i]]);$('opts').querySelector('button').focus({preventScroll:true})}
 function typed(){const q=byId[R.ids[R.i]],v=$('typ').value.trim();if(!NUM.read(v,q.num.u).length){$('form').querySelector('small').textContent=v?'That is not a number that we can read. Try something like 12.5.':'Type a number first.';$('typ').focus();return}
@@ -110,8 +122,9 @@ function answer(o,txt){if(!$('card').open||R.watch||R.pick!==null||R.cut?.includ
  else{if(R.streak>P.streak[0])P.streak=[R.streak,t];R.old??=P.best[0];if(R.pts>P.best[0])P.best=[R.pts,t]}
  const w=R.log[R.i].won;save();draw(q);clockTo(0,1);play(!ok?'no':w===2?'win':w?'toy':'ok');if(ok)party($('opts').querySelector('.y'),w===2?70:w?44:22);$('next').focus({preventScroll:true});$('why').scrollIntoView({block:'nearest'})}
 function next(){if(R.game){const f=R.back;close();f();return}
- if(R.i+1<R.ids.length){R.i++;R.pick=null;R.left=null;question()}else{const r=R;close();R=r;end()}}
-function close(){clearInterval(tick);R=null;$('card').close()}
+ chat.stop();
+ if(R.i+1<R.ids.length){R.i++;R.pick=null;R.left=null;R.chat=undefined;question()}else{const r=R;close();R=r;end()}}
+function close(){clearInterval(tick);chat.stop();R=null;$('card').close()}
 // For the game: it opens a question, and changes what is on the card
 const quiz=r=>{R={mode:['game'],i:0,log:[],pts:0,streak:0,top:0,pick:null,left:null,...r};question()};
 const change=r=>{if(!R||!$('card').open)return;Object.assign(R,r);const q=byId[R.ids[R.i]];if(R.pick!==null){clearInterval(tick);clockTo(0,1)}draw(q);(R.pick!==null?$('next'):$('opts').querySelector('button:enabled'))?.focus({preventScroll:true});if(R.pick!==null)$('why').scrollIntoView({block:'nearest'})};
@@ -152,13 +165,13 @@ function end(){show('end');const n=R.log.length,ok=R.log.filter(x=>x.ok).length,
  $('end').innerHTML=`<div class="house"><section class="room pale res"><div><h1 tabindex="-1">${ok} out of ${n} right</h1><p>${lone?`${esc(cat(c)[1])}, ${LV[l].toLowerCase()}. `:c==='ses'?esc(title(l))+'. ':''}${up?`You are ready for ${LV[l+1].toLowerCase()}.`:f>=PASS?'You have this one under control.':f>=.5?'A good base. Go through the ones you missed and try again.':'Time to review. Read the explanations below and have another go.'}</p></div>
  <p><b>${num(R.pts)} points</b>${R.pts>(R.old??0)?', your best so far':''}. Longest streak: <b>${R.top}</b>.</p></section>
  <section class="room"><div class="go">${up?`<button class="main" data-a="up">Go up to ${LV[l+1].toLowerCase()}</button>`:''}${bad.length?`<button class="${up?'':'main'}" data-a="bad">Try ${bad.length===1?'the one':`the ${bad.length}`} you missed</button>`:''}${c!=='bad'?`<button class="${up||bad.length?'':'main'}" data-a="again">Another round</button>`:''}<button data-a="home">Back to practice</button></div>
- ${R.ids.map((id,i)=>{const q=byId[id],x=R.log[i],s=from(q);return`<details ${x.ok?'':'open'}><summary><span class="${x.ok?'y':''}" aria-label="${x.ok?'Right':'Wrong'}">${x.ok?'✓':'✕'}</span>${esc(q.pregunta)}</summary><div>${x.ok?'':`<p class="soft">Your answer: ${x.txt?esc(x.txt):x.o<0?'none in time':esc(q.opciones[x.o])}</p>`}<p><b>${esc(q.opciones[q.correcta])}</b></p><p>${esc(q.explicacion)}</p>${more(q)}${s?`<p class="soft">${s}</p>`:''}</div></details>`}).join('')}</section></div>`;
+ ${R.ids.map((id,i)=>{const q=byId[id],x=R.log[i],s=from(q);return`<details ${x.ok?'':'open'}><summary><span class="${x.ok?'y':''}" aria-label="${x.ok?'Right':'Wrong'}">${x.ok?'✓':'✕'}</span>${esc(q.pregunta)}</summary><div>${x.ok?'':`<p class="soft">Your answer: ${x.txt?esc(x.txt):x.o<0?'none in time':esc(q.opciones[x.o])}</p>`}<p><b>${esc(q.opciones[q.correcta])}</b></p><p>${esc(q.explicacion)}</p>${more(q)}${s?`<p class="soft">${s}</p>`:''}${chat.button(...doubt(i))}</div></details>`}).join('')}</section></div>`;
  $('end').querySelector('h1').focus({preventScroll:true})}
 
 /* ---------- the parts that live in their own files ---------- */
-const api={$,esc,CATS,LV,css,cat,short,plate,BANKS,REAL,num,calm,shuf,ring,play,party,save,show,go,start,choose,session,byBank,pool,fresh,at,secs,day,kept,put,quiz,card:change,shut:close,R:()=>R,byId:i=>Object.hasOwn(byId,i)?byId[i]:null,Q:()=>Q,O:()=>O,P:()=>P,view:()=>view,pace:()=>pace,
+const api={$,esc,CATS,LV,css,cat,short,plate,BANKS,REAL,num,calm,shuf,ring,play,party,save,show,go,start,choose,session,byBank,pool,fresh,at,secs,day,kept,put,quiz,card:change,shut:close,held,label:t=>{if(R)R.nextIs=t;for(const b of[$('next'),$('next2')])if(b)b.textContent=t},R:()=>R,byId:i=>Object.hasOwn(byId,i)?byId[i]:null,Q:()=>Q,O:()=>O,P:()=>P,view:()=>view,pace:()=>pace,
  talks:k=>talk.open(false,k),sums:m=>sum.begin(m),loud:v=>{if(v!==undefined){loud=v;put('superday.sound',+loud)}return loud}};
-const home=PORTADA(api),sum=CALCULO({...api,pad:home.pad}),talk=SALA(api),game=JUEGO(api);
+const chat=api.chat=CHAT({esc,connect:f=>talk.key(f)}),home=PORTADA(api),sum=CALCULO({...api,pad:home.pad}),talk=SALA(api),game=JUEGO(api);
 
 /* ---------- events ---------- */
 const press=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)f(b.dataset,b)});
@@ -167,8 +180,9 @@ press('slist',d=>session(d.s));press('real',d=>session('d'+d.d));press('banks',d
 $('reset').onclick=()=>{wipe(true);$('reset3').focus()};$('reset3').onclick=()=>wipe(false);
 $('reset2').onclick=()=>{P=blank();P.reset=Date.now();game.wipe();save();practica(true)};
 $('quit').onclick=()=>{if(R?.watch)return next();close();practica(true)};
-$('card').addEventListener('cancel',e=>{e.preventDefault();if(R&&!R.game){close();practica(true)}else if(R&&(R.pick!==null||R.watch))next()});
-press('opts',d=>{if(d.o)answer(+d.o)});$('opts').addEventListener('submit',e=>{e.preventDefault();typed()});press('help',d=>d.k==='4'?help():game.favour(d.k));$('why').addEventListener('click',e=>{if(e.target.id==='next')next()});
+$('card').addEventListener('cancel',e=>{e.preventDefault();if(chat.typing()){document.activeElement.blur();return}
+ if(R&&!R.game){close();practica(true)}else if(R&&(R.pick!==null||R.watch))next()});
+press('opts',d=>{if(d.o)answer(+d.o)});$('opts').addEventListener('submit',e=>{e.preventDefault();typed()});press('help',d=>d.k==='4'?help():game.favour(d.k));for(const i of['why','doubt'])$(i).addEventListener('click',e=>{if(/^next2?$/.test(e.target.id))next()});
 $('end').addEventListener('click',e=>{const a=e.target.dataset?.a;if(!a)return;const[c,l]=R.mode;
  if(a==='home'){R=null;practica()}
  if(a==='bad')start(R.ids.filter((_,i)=>!R.log[i].ok).map(i=>byId[i]),['bad']);

@@ -69,7 +69,8 @@ function deal(c,final){const p=me(),two=G.dur==='c'&&p.h.includes(c),l=final?G.l
  G.used.push(q.id);G.cur={id:q.id,lvl:l,perm:shuf([0,1,2,3]),cut:[],four:0,aid:0,final:+!!final};G.phase='q';keep();draw();ask()}
 const last=()=>{if(G.phase==='final'&&mine())deal(shuf(G.F)[0],true)};
 function ask(){const c=G.cur;A.quiz({game:true,ids:[c.id],perm:[c.perm],four:[c.four],cut:c.cut,aid:c.aid,final:c.final,who:many()&&!L?me().name:'',counts:!!L||!many(),help:favours,settle,back})}
-const back=()=>{draw(true);if(phone())top()};
+// Back to the tower. If someone else already has another question open, we go and watch it
+const after=id=>{draw(true);if(L&&G?.phase==='q'&&!mine()&&G.cur?.id!==id)see()},back=()=>{after('');if(phone())top()};
 // Favours: 0 the analyst takes two wrong answers away, 1 another question
 const FAV=[['Ask an analyst','rules out two answers'],['Swap the question','same department']];
 const favours=typ=>FAV.map(([a,b],i)=>[i,a,!me().fav[i]?'used':typ&&!i?'shows you four options':b,me().fav[i]]);
@@ -152,7 +153,7 @@ const building=()=>preset()[3]||set.b,btn=(on,v,t,x='')=>`<button aria-pressed="
 function setup(){const F=floors(),n=F.length,net=set.mode==='net',old=net?null:stash();$('partida').classList.remove('won');$('board').classList.remove('busy');
  if(n){tower(F,building());light(F,[],true)}['toks','tags'].forEach(i=>{if($(i))$(i).innerHTML=''});
  $('mode').innerHTML=btn(set.mode==='solo','solo','Solo')+btn(set.mode==='here','here','Same screen')+btn(net,'net','Online');
- $('crew').innerHTML=(old?.live?`<div class="back"><p>You have an online game open.</p><button data-r="${old.code}">Go back to it</button></div>`:'')+(set.mode==='here'?`<div class="seg" id="np">${[2,3,4].map(i=>btn(set.n===i,i,i+' players')).join('')}</div><div id="names">${set.names.slice(0,set.n).map((v,i)=>`<input id="nm${i}" style="--p:${TEAM[i]}" maxlength="18" autocomplete="off" aria-label="Name ${i+1}" placeholder="Team ${i+1}" value="${esc(v)}">`).join('')}</div>`
+ $('crew').innerHTML=(old?.live?`<div class="notice"><p>You have an online game open.</p><button data-r="${old.code}">Go back to it</button></div>`:'')+(set.mode==='here'?`<div class="seg" id="np">${[2,3,4].map(i=>btn(set.n===i,i,i+' players')).join('')}</div><div id="names">${set.names.slice(0,set.n).map((v,i)=>`<input id="nm${i}" style="--p:${TEAM[i]}" maxlength="18" autocomplete="off" aria-label="Name ${i+1}" placeholder="Team ${i+1}" value="${esc(v)}">`).join('')}</div>`
   :net?CLAUDE()?`<p>Online games run on the website, where your friends need no account. <a href="${SITE}#game" target="_blank" rel="noopener">Open interviewprep on the web</a>, choose Online and send them the link.</p>`
    :`<p>Each player is at home, on a phone or a computer. You get a link to send to up to three friends, and they need no account.</p><div class="duo"><label for="myname">Your name</label><input id="myname" maxlength="18" autocomplete="nickname" value="${esc(kept('interviewprep.name',''))}"></div><form id="code" class="duo"><label for="codein">Do you have a room code?</label><input id="codein" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD EFGH"><button>Join</button></form>`:'');
  $('pre').innerHTML=SETS.map(s=>btn(set.pre===s[0],s[0],`<b>${s[1]}</b><small>${s[2]?s[2].length+' floors'+(s[3]?', real topics':''):`3 to ${CATS.length} floors`}</small><i>${(s[2]||set.own).slice(0,9).map(k=>`<u style="${css(cat(k))}"></u>`).join('')}</i>`)).join('');
@@ -198,7 +199,7 @@ async function connect(code){const o=await claim(code);L={code,id:o.id,S:clean(o
 const look=()=>{if(A.view()==='partida'&&!moving&&!/INPUT/.test(document.activeElement?.tagName))draw(false,true)}; // someone came, went or lost the line
 async function host(){const name=word($('myname')?.value||'',18)||'Host';put('interviewprep.name',name==='Host'?'':name);if(!RED.able())return;const code=RED.id(8);await connect(code);
  L.S={n:0,by:L.id,host:L.id,ph:'lobby',set:{F:floors(),bank:building(),dur:set.dur,lvl:set.dif},who:[{id:L.id,name,gone:0}],G:null};G=null;share();draw(true);top()}
-async function enter(code){const c=RED.tidy(code);if(c&&L?.code===c)return draw(false,true);if(L)quit(true);if(!c||CLAUDE()||!RED.able()){set.mode='net';G=null;draw(false,true);if(!c)$('crew').insertAdjacentHTML('afterbegin','<p class="back">That room code is not complete. Ask your friend to send you the link again.</p>');return}
+async function enter(code){const c=RED.tidy(code);if(c&&L?.code===c)return draw(false,true);if(L)quit(true);if(!c||CLAUDE()||!RED.able()){set.mode='net';G=null;draw(false,true);if(!c)$('crew').insertAdjacentHTML('afterbegin','<p class="notice">That room code is not complete. Ask your friend to send you the link again.</p>');return}
  G=null;const p=connect(c);await p;draw(true,true)}
 function join(){const name=word($('guest').value,18);if(!name){$('guest').focus();return}put('interviewprep.name',name);L.asked=name;L.net?.say('j',{id:L.id,name});draw()}
 function start(){if(L.S.host!==L.id||L.S.who.length<2)return;const s=L.S.set;G=fresh(L.S.who.map(w=>w.name),s.F,s.bank,s.dur,s.lvl);G.turn=Math.random()*L.S.who.length|0;L.S.ph='game';share();draw(true);top();play('turn')}
@@ -219,17 +220,18 @@ function heal(){const l=L,n=l.S?.n;if(!n||Date.now()-l.healed<2500)return;l.heal
 // A state from the others: first the die and the lift, if someone rolled, and then the question or its result
 function next(){const s=inbox.shift();if(!s||!L)return;if(L.S&&(s.n<L.S.n||s.n===L.S.n&&s.by<=L.S.by))return next();
  const a=L.S?.ph==='game'?G:null,b=s.G,was=seat()>=0&&a&&mine(),began=L.S?.ph==='lobby'&&s.ph==='game';L.S=s;L.note='';store();sure=false;
- if(s.ph==='lobby'){G=null;if(A.R()?.game)A.shut();draw(false,true);return next()}
+ if(s.ph==='lobby'){G=null;if(A.R()?.game&&!A.held())A.shut();draw(false,true);return next()}
  const showed=()=>{const r=b.last;
   if(b.phase==='q'&&!mine())see();
   else if(r&&a&&r.k>(a.last?.k||0)&&A.R()?.watch&&A.R().ids[0]===r.id){A.card({pick:r.o,four:[r.four],perm:[r.perm],log:[{ok:!!r.ok,o:r.o,p:0,txt:r.txt,m:tell(r),won:r.got==='offer'?2:r.got==='toy'?1:0}],who:'',nextIs:mine()?'Your turn':'Back to the tower'});play(r.got==='offer'?'win':r.got==='toy'?'toy':r.ok?'ok':'no')}
-  draw(false,true);if(mine()&&!was&&b.phase!=='over'){play('turn');ring()}
+  draw(false,true);if(A.R()?.pick!=null)A.label(mine()?'Your turn':b.phase==='q'?`Watch ${possess(me().name)} question`:b.phase==='over'?'See who won':'Back to the tower');
+  if(mine()&&!was&&b.phase!=='over'){play('turn');ring()}
   next()};
- if(a&&b.rolls>a.rolls&&(b.phase==='go'||b.phase==='q')&&!mine()){const p=b.p[b.turn],q=a.p[b.turn];p.pos=q.pos;p.rm=q.rm;G=b;if(A.R()?.watch)A.shut();ride(showed);return}
+ if(a&&b.rolls>a.rolls&&(b.phase==='go'||b.phase==='q')&&!mine()){const p=b.p[b.turn],q=a.p[b.turn];p.pos=q.pos;p.rm=q.rm;G=b;if(A.R()?.watch&&!A.held())A.shut();ride(showed);return}
  G=b;if(began)play('turn');showed();if(began)top()}
 // The question that another player has in front of them, read only
 function see(){const c=G?.cur;if(!c||mine())return;const r=A.R(),n=me().name;
- if(r?.watch&&r.ids[0]===c.id)A.card({four:[c.four],cut:c.cut});else if(A.view()==='partida')A.quiz({game:true,watch:true,ids:[c.id],perm:[c.perm],four:[c.four],cut:c.cut,final:c.final,who:n+' is answering',name:n,help:()=>SAY.map((t,i)=>['b'+i,t,'',1]),back:()=>draw(true)})}
+ if(r?.watch&&r.ids[0]===c.id)A.card({four:[c.four],cut:c.cut});else if(A.view()==='partida'&&!A.held())A.quiz({game:true,watch:true,ids:[c.id],perm:[c.perm],four:[c.four],cut:c.cut,final:c.final,who:n+' is answering',name:n,help:()=>SAY.map((t,i)=>['b'+i,t,'',1]),back:()=>after(c.id)})}
 let title=0;const ring=()=>{if(!document.hidden)return;clearInterval(title);const t=document.title;let on=0;title=setInterval(()=>{on^=1;document.title=on?'Your turn!':t;if(!document.hidden){clearInterval(title);document.title=t}},1000)};
 function bubble(i,t){document.querySelectorAll('.bubble').forEach(e=>e.remove());const e=document.createElement('div');e.className='bubble';e.style.setProperty('--p',TEAM[i]);e.innerHTML=`<div class="por">${bust(i,'ok',TEAM[i])}</div><p><b>${esc(L.S.who[i].name)}</b>${esc(t)}</p>`;($('card').open?$('card'):document.body).append(e);setTimeout(()=>e.remove(),3600)}
 let spoke=0;function speak(k){if(!L||seat()<0||Date.now()-spoke<900)return;spoke=Date.now();L.net?.say('b',{id:L.id,k});bubble(seat(),SAY[k])}
