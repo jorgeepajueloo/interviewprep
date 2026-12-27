@@ -5,11 +5,11 @@ Web para preparar entrevistas de banca de inversión y private equity en Europa.
 Tiene cuatro partes:
 
 - **Video interview**: respondes a cámara, como en una entrevista grabada, y Claude te dice qué funcionó, qué estaba mal y qué faltó. Hay 80 preguntas habladas: personales, técnicas, de mercados y de market sizing.
-- **Practice**: 876 preguntas explicadas, por materia y nivel, por banco y siguiendo entrevistas reales en su orden. Las numéricas se responden escribiendo la cifra, sin opciones.
+- **Practice**: 817 preguntas explicadas, por materia y nivel, por banco y siguiendo entrevistas reales en su orden. Las numéricas se responden escribiendo la cifra, sin opciones.
 - **Numbers**: cálculo mental y problemas con números nuevos cada vez, contra el reloj.
-- **Tower game**: un juego de tablero propio, de uno a cuatro jugadores.
+- **Tower game**: un juego de tablero propio, de uno a cuatro jugadores. El número del dado decide el departamento de la pregunta. Se juega solo, por equipos en una pantalla o en línea, cada uno en su casa.
 
-Es un proyecto de estudio independiente, sin relación con los bancos que nombra. Las placas con sus siglas son dibujos propios, no sus logotipos.
+Es un proyecto de estudio independiente, sin relación con los bancos que nombra. Las placas y los edificios son dibujos propios, no sus logotipos.
 
 ## Verla en tu ordenador
 
@@ -29,10 +29,21 @@ La web no tiene servidor propio, así que hay tres caminos:
 
 El vídeo no sale de tu navegador. A Claude solo se le envía el texto de tu respuesta, unas medidas de tiempo y ritmo y, solo si lo marcas, tres fotogramas.
 
+## El juego en línea
+
+La web no tiene servidor propio, así que los navegadores de los jugadores se hablan a través de tres servidores MQTT públicos y gratuitos: `test.mosquitto.org`, `mqtt.eclipseprojects.io` y `broker.emqx.io`. Se usan los tres a la vez, para que la partida siga aunque falle alguno.
+
+- Cada mensaje va cifrado con una clave que sale del código de la sala. Los servidores solo ven ruido, y la sala se borra seis horas después de la última jugada.
+- Quien tenga el enlace puede entrar, hasta cuatro personas.
+- Son servidores de pruebas, sin garantía. Bastan para jugar con amigos. Si la web llega a tener mucho público, hará falta un servidor propio: se cambia en la lista `HUBS` de `red.js`.
+- Dentro de Claude no se puede jugar en línea, porque allí las páginas no pueden abrir conexiones. La opción lleva a la web.
+
 ## Archivos
 
 - `index.html`, `estilos.css`: la página y su aspecto.
-- `app.js`: práctica, juego de la torre y progreso.
+- `app.js`: práctica, tarjeta de pregunta y progreso.
+- `juego.js`: el juego de la torre, sus reglas y las salas en línea.
+- `red.js`: los mensajes cifrados entre jugadores.
 - `portada.js`, `arte.js`: la portada y los dibujos.
 - `sala.js`, `ia.js`: la entrevista en vídeo y la petición de feedback.
 - `numeros.js`, `calculo.js`: respuestas escritas y generadores de cuentas.
@@ -44,8 +55,8 @@ El vídeo no sale de tu navegador. A Claude solo se le envía el texto de tu res
 
 Añade una línea en inglés a `preguntas.json` con estos campos:
 
-- `id`: único. No lo cambies ni lo reutilices, porque el progreso va ligado a él. Retirados: `acc-4-05` y `mkt-4-01`.
-- `categoria`: acc, val, ev, ma, lbo, rx, sec, mkt, mac, geo, idx, ind, dea, bt, mm o fit.
+- `id`: único. No lo cambies ni lo reutilices, porque el progreso va ligado a él. Retirados: `acc-4-05`, `mkt-4-01`, `rx-1-09`, `dea-4-07`, `bt-1-10`, `ind-4-03` y todos los que empiezan por `fit-`.
+- `categoria`: acc, val, ev, ma, lbo, rx, sec, mkt, mac, geo, idx, ind, dea, bt o mm. Las preguntas personales van solo en `orales.json`, porque en tipo test no tienen una respuesta correcta.
 - `nivel`: de 1 (Foundations) a 4 (Final round).
 - `pregunta` y `opciones` (cuatro, distintas y de longitud parecida).
 - `correcta`: posición desde 0. La web baraja el orden, así que la explicación no debe citar la posición.
