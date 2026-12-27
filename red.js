@@ -24,16 +24,18 @@ const reader=on=>{let buf=new Uint8Array(0);return more=>{let b=new Uint8Array(b
 // One server: it connects, listens to the room, and comes back by itself when the line drops
 function hub(url,topic,on){let ws=null,ping=0,timer=0,wait=1000,ready=false,over=false,heard=0;
  function open(){clearTimeout(timer);if(over||ws&&ws.readyState<2)return;let w;try{w=ws=new WebSocket(url,'mqtt')}catch{return later()}
-  w.binaryType='arraybuffer';const slow=setTimeout(()=>w.close(),10000);
+  w.binaryType='arraybuffer';const slow=setTimeout(()=>w.close(),20000);
   const read=reader((type,b)=>{heard=Date.now();const t=type>>4;
    if(t===2){if(b[1])w.close();else w.send(listen(topic))}
    else if(t===9){if(b[b.length-1]>127)return w.close();clearTimeout(slow);ready=true;wait=1000;ping=setInterval(()=>{if(Date.now()-heard>45000)w.close();else w.send(PING)},15000);on.line()}
    else if(t===3){const n=b[0]<<8|b[1],p=size(b,2+n+(type&6?2:0));if(p)on.data(b.slice(p[1]+p[0]))}});
-  w.onopen=()=>w.send(hello());w.onmessage=e=>{if(!read(new Uint8Array(e.data)))w.close()};
-  w.onclose=()=>{clearTimeout(slow);clearInterval(ping);if(ready){ready=false;on.line()}if(ws===w)later()}}
+  w.onopen=()=>w.send(hello());w.onmessage=e=>{if(ws===w&&!read(new Uint8Array(e.data)))w.close()};
+  w.onclose=()=>{clearTimeout(slow);if(ws!==w)return;clearInterval(ping);if(ready){ready=false;on.line()}later()}}
  function later(){if(over)return;clearTimeout(timer);timer=setTimeout(open,wait);wait=Math.min(wait*2,20000)}
+ // A phone that was asleep can keep a line that looks open and is dead: we ask, and with no answer we start again
+ function test(){const w=ws,t=Date.now();try{w.send(PING)}catch{}setTimeout(()=>{if(over||ws!==w||!ready||heard>=t)return;ready=false;clearInterval(ping);ws=null;try{w.close()}catch{}on.line();wait=1000;open()},4000)}
  open();
- return{send:p=>{if(ready)ws.send(p)},ready:()=>ready,wake(){if(!ready&&!over&&(!ws||ws.readyState>1)){wait=1000;open()}},
+ return{send:p=>{if(ready)ws.send(p)},ready:()=>ready,wake(){if(over)return;if(ready)test();else if(!ws||ws.readyState>1){wait=1000;open()}},
   close(){over=true;clearTimeout(timer);try{if(ready)ws.send(BYE);ws.close()}catch{}}}}
 
 /* ---------- a room ---------- */
