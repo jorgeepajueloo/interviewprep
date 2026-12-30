@@ -42,6 +42,17 @@ La web no tiene servidor propio, así que los navegadores de los jugadores se ha
 - Son servidores de pruebas, sin garantía. Bastan para jugar con amigos. Si la web llega a tener mucho público, hará falta un servidor propio: se cambia en la lista `HUBS` de `red.js`.
 - Dentro de Claude no se puede jugar en línea, porque allí las páginas no pueden abrir conexiones. La opción lleva a la web.
 
+## Instalarla como app
+
+La web se puede instalar en el móvil o en el ordenador y se abre a pantalla completa, también sin conexión.
+
+- **iPhone y iPad:** en Safari, Compartir y «Añadir a pantalla de inicio».
+- **Android y ordenador:** el botón «Install» de la portada, o el menú de Chrome o Edge.
+
+Sin conexión funcionan la práctica, los números, el juego en una pantalla y la entrevista. Necesitan internet el juego en línea y todo lo que contesta Claude. En iPhone la app instalada guarda su propio progreso, aparte del de Safari, y no puede transcribir la voz.
+
+**Al publicar cualquier cambio**, sube `VERSION` en `sw.js` y pon el mismo valor en los `?v=` de `index.html`. Si no, quien ya la tenga instalada seguirá viendo los archivos antiguos. Un archivo nuevo se añade también a la lista `FILES`.
+
 ## Archivos
 
 - `index.html`, `estilos.css`: la página y su aspecto.
@@ -55,6 +66,8 @@ La web no tiene servidor propio, así que los navegadores de los jugadores se ha
 - `numeros.js`, `calculo.js`: respuestas escritas y generadores de cuentas.
 - `preguntas.json`: las preguntas de práctica, una por línea.
 - `orales.json`: las preguntas habladas, una por línea.
+- `manifest.webmanifest`, `sw.js`, `instalar.js`, `icons/`: la app instalable y la copia para usarla sin conexión.
+- `fonts/`: las tipografías, con su licencia.
 - `vendor/anthropic.js`: el SDK oficial de Anthropic, que solo se carga si usas tu clave.
 
 ## Añadir una pregunta de práctica
