@@ -4,8 +4,8 @@ Web para preparar entrevistas de banca de inversión y private equity en Europa.
 
 Tiene cuatro partes:
 
-- **Video interview**: respondes a cámara, como en una entrevista grabada, y Claude te dice qué funcionó, qué estaba mal y qué faltó. Hay 80 preguntas habladas: personales, técnicas, de mercados y de market sizing.
-- **Practice**: 817 preguntas explicadas, por materia y nivel, por banco y siguiendo entrevistas reales en su orden. Las numéricas se responden escribiendo la cifra, sin opciones. Si la explicación no te basta, al lado tienes un chat con Claude sobre esa pregunta.
+- **Video interview**: respondes a cámara, como en una entrevista grabada, y Claude te dice qué funcionó, qué estaba mal y qué faltó. Hay 83 preguntas habladas: personales, técnicas, de mercados y de market sizing.
+- **Practice**: 820 preguntas explicadas, por materia y nivel, por banco y siguiendo entrevistas reales en su orden. Las numéricas se responden escribiendo la cifra, sin opciones. Si la explicación no te basta, al lado tienes un chat con Claude sobre esa pregunta.
 - **Numbers**: cálculo mental y problemas con números nuevos cada vez, contra el reloj.
 - **Tower game**: un juego de tablero propio, de uno a cuatro jugadores. El número del dado decide el departamento de la pregunta. Se juega solo, por equipos en una pantalla o en línea, cada uno en su casa.
 

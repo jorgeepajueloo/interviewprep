@@ -1,7 +1,7 @@
 /* Keeps the site on the device, so that it opens without internet.
    The page and the questions: the newest from the network, or the copy when there is no answer in time.
    Everything else: the copy first. When any file changes, change VERSION here and the ?v= in index.html (they must match). */
-const VERSION='20261230a',CACHE='interviewprep-'+VERSION,WAIT=3000,V='?v='+VERSION;
+const VERSION='20261231a',CACHE='interviewprep-'+VERSION,WAIT=3000,V='?v='+VERSION;
 const FILES=['./','preguntas.json','orales.json','manifest.webmanifest','icon.svg','icons/icon-192.png','icons/apple-touch-icon.png',
  ...['estilos.css','arte.js','numeros.js','ia.js','chat.js','calculo.js','sala.js','portada.js','red.js','juego.js','app.js','instalar.js'].map(f=>f+V),
  ...['libre-caslon-text','red-hat-display','red-hat-text'].flatMap(f=>[`fonts/${f}-latin.woff2`,`fonts/${f}-latin-ext.woff2`])];
